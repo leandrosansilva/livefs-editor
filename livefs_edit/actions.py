@@ -575,23 +575,24 @@ def add_packages_to_pool(ctxt, packages: List[str]):
     from apt.progress.text import AcquireProgress
     fs = ctxt.mount_squash(get_squash_names(ctxt)[0])
     overlay = ctxt.add_overlay(fs, ctxt.tmpdir())
-    cache = cache_for_dir(ctxt, overlay.p())
-    with ctxt.logged(
-            '** updating apt lists... **',
-            '** updating apt lists done **'):
-        cache.update(AcquireProgress())
-    cache.open()
-    for p in packages:
-        with ctxt.logged(f'marking {p} for installation'):
-            if "=" in p:
-                package_name, package_version = p.split("=")
-                package = cache[package_name]
-                package.candidate = package.versions.get(package_version)
-                package.mark_install()
-            else:
-                cache[p].mark_install()
-    debs = download_missing_pool_debs(ctxt, cache)
-    add_debs_to_pool(ctxt, debs=debs)
+    with cdrom_mounted(ctxt, fs):
+        cache = cache_for_dir(ctxt, overlay.p())
+        with ctxt.logged(
+                '** updating apt lists... **',
+                '** updating apt lists done **'):
+            cache.update(AcquireProgress())
+        cache.open()
+        for p in packages:
+            with ctxt.logged(f'marking {p} for installation'):
+                if "=" in p:
+                    package_name, package_version = p.split("=")
+                    package = cache[package_name]
+                    package.candidate = package.versions.get(package_version)
+                    package.mark_install()
+                else:
+                    cache[p].mark_install()
+        debs = download_missing_pool_debs(ctxt, cache)
+        add_debs_to_pool(ctxt, debs=debs)
 
 
 def add_to_pipeline(prev_proc, cmds, env=None, **kw):
